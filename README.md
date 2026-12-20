@@ -15,19 +15,34 @@ Le code de l’application reste dans le répertoire de build Scalingo : il n’
 
 Le runtime publié est :
 
-- Linux `x86_64` / amd64 ;
-- basé sur glibc, avec l’image officielle `dunglas/frankenphp:static-builder-gnu-1.14.2` (version épinglée via l’argument `FRANKENPHP_BUILDER_TAG` du `Dockerfile`) ;
+- Linux `x86_64` / amd64, basé sur glibc ;
 - PHP 8.5 ;
-- extension `mongodb` 2.1.16 (dernière branche compatible MongoDB 4.0 : les versions 2.2+ exigent MongoDB 4.2+, et 2.6+ exige 4.4+) ;
 - support Caddy/FrankenPHP en mode classique.
+
+### Versions verrouillées
+
+Ces versions sont fixées volontairement dans le `Dockerfile`. Le build échoue si le binaire produit ne les respecte pas.
+
+| Composant | Version | Où la changer | Pourquoi elle est verrouillée |
+|---|---|---|---|
+| Image builder | `dunglas/frankenphp:static-builder-gnu-1.14.2` | `ARG FRANKENPHP_BUILDER_TAG` | L’image upstream change sa chaîne de build entre versions (passage à `spc craft` en 1.14). Sans version fixée, une release peut produire un binaire différent à code identique. |
+| PHP | 8.5 (dernier patch au moment du build) | `PHP_VERSION` | Version exigée par les applications (`"php": "8.5.x"`). |
+| `ext-mongodb` | 2.1.16 | `ARG MONGODB_VERSION` | Le serveur MongoDB de production est en 4.0. La branche 2.1 embarque libmongoc 1.30, qui accepte MongoDB 4.0. À partir de 2.2, libmongoc refuse la connexion aux serveurs < 4.2 ; à partir de 2.6, aux serveurs < 4.4. |
+| OpenSSL | 3.5.10 (LTS) | `ARG OPENSSL_VERSION` | static-php-cli télécharge désormais OpenSSL 4.x par défaut, que libmongoc 1.30 (`ext-mongodb` 2.1) ne prend pas en charge. La 3.5 est la branche LTS d’OpenSSL 3. |
+
+`bin/compile` contrôle aussi au déploiement que le binaire embarque PHP 8.5 et `ext-mongodb` 2.1.16. Changer `MONGODB_VERSION` impose donc de mettre à jour ce contrôle et le `composer.json` des applications (`ext-mongodb`).
+
+Pour passer à `ext-mongodb` ≥ 2.2 et OpenSSL 4, il faut d’abord monter le serveur MongoDB de production en 4.4 ou plus.
 
 Extensions PHP compilées dans le binaire :
 
 ```text
 ctype curl dom exif fileinfo filter gd iconv imagick intl libxml mbstring
-mysqli openssl opcache pdo_mysql phar redis session simplexml tokenizer
-xml xmlreader xmlwriter zip mongodb
+mysqli openssl opcache pdo_mysql pdo_pgsql phar redis session simplexml
+tokenizer xml xmlreader xmlwriter zip mongodb
 ```
+
+Avec `with-suggests` activé dans le `craft.yml` upstream, le builder ajoute aussi `apcu`, `igbinary` et `msgpack`.
 
 `json` est intégré à PHP 8.5 et ne nécessite pas d’être compilé séparément.
 
@@ -67,11 +82,11 @@ docker cp frankenphp-runtime-tmp:/frankenphp-linux-x86_64 ./frankenphp-linux-x86
 docker rm frankenphp-runtime-tmp
 
 chmod +x ./frankenphp-linux-x86_64
-./frankenphp-linux-x86_64 php-cli -r 'echo PHP_VERSION, " ", phpversion("mongodb"), PHP_EOL;'
+./frankenphp-linux-x86_64 php-cli -r 'echo PHP_VERSION, " mongodb=", phpversion("mongodb"), " ", OPENSSL_VERSION_TEXT, PHP_EOL;'
 sha256sum ./frankenphp-linux-x86_64 > ./frankenphp-linux-x86_64.sha256
 ```
 
-Depuis FrankenPHP 1.14, `build-static.sh` lit ses options de téléchargement dans `craft.yml` (`spc craft`) et ignore `SPC_OPT_DOWNLOAD_ARGS`. Le `Dockerfile` ajoute donc la source de `ext-mongodb` (argument `MONGODB_VERSION`) dans `download-options.custom-url` de `craft.yml`, puis fait échouer le build si le binaire produit n’embarque pas PHP 8.5 et cette version de `mongodb`. Avant de monter `FRANKENPHP_BUILDER_TAG`, vérifier que ce mécanisme est toujours valable.
+Depuis FrankenPHP 1.14, `build-static.sh` lit ses options de téléchargement dans `craft.yml` (`spc craft`) et ignore `SPC_OPT_DOWNLOAD_ARGS`. Le `Dockerfile` ajoute donc les sources de `ext-mongodb` et d’OpenSSL (arguments `MONGODB_VERSION` et `OPENSSL_VERSION`) dans `download-options.custom-url` de `craft.yml`. Il fait ensuite échouer le build si le binaire produit n’embarque pas PHP 8.5, ces versions de `mongodb` et d’OpenSSL, et `pdo_pgsql`. Avant de monter `FRANKENPHP_BUILDER_TAG`, vérifier que ce mécanisme est toujours valable.
 
 Le workflow GitHub Actions effectue automatiquement ces étapes et publie les deux fichiers lorsqu’un tag `v*` est poussé. Il utilise le `GITHUB_TOKEN` fourni automatiquement par GitHub Actions.
 
