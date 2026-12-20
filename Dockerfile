@@ -31,9 +31,10 @@ RUN --mount=type=secret,id=github-token \
     ./build-static.sh
 
 # Fail the release instead of publishing a runtime the buildpack would reject.
-RUN ./dist/frankenphp-linux-x86_64 php-cli -r '\
-    echo PHP_VERSION, " mongodb=", phpversion("mongodb"), PHP_EOL; \
-    exit (PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION === 5 && phpversion("mongodb") === getenv("MONGODB_VERSION")) ? 0 : 1;'
+RUN set -eu; \
+    actual="$(./dist/frankenphp-linux-x86_64 php-cli -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION, " ", phpversion("mongodb");')"; \
+    echo "Built runtime: PHP ${actual% *}, ext-mongodb ${actual#* }"; \
+    [ "$actual" = "8.5 ${MONGODB_VERSION}" ] || { echo "Expected PHP 8.5 with ext-mongodb ${MONGODB_VERSION}." >&2; exit 1; }
 
 FROM scratch
 
