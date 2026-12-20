@@ -28,6 +28,14 @@ chmod +x "$build_dir/bin/php"
 export PATH="$build_dir/bin:$PATH"
 export PHP_BINARY="$build_dir/bin/php"
 
+# Same at runtime (web, postdeploy, one-off and cron containers source .profile.d/*.sh):
+# scripts like bin/console ("#!/usr/bin/env php") need bin/php in the PATH, and
+# recent stacks (scalingo-26) no longer include /app/bin by default.
+mkdir -p "$build_dir/.profile.d"
+cat > "$build_dir/.profile.d/frankenphp.sh" <<'EOF'
+export PATH="$HOME/bin:$PATH"
+EOF
+
 mkdir -p "$build_dir/.frankenphp"
 cat > "$build_dir/.frankenphp/php.ini" <<'EOF'
 opcache.enable = 1

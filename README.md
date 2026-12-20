@@ -59,6 +59,15 @@ opcache.save_comments = 1
 
 Le fichier est installé dans `/app/.frankenphp/php.ini` et sélectionné au démarrage via `PHPRC`.
 
+## PHP en ligne de commande
+
+`bin/compile` installe `bin/php`, un wrapper vers `frankenphp php-cli`, et `.profile.d/frankenphp.sh`, qui ajoute `/app/bin` au `PATH` de tous les conteneurs (web, postdeploy, one-off, cron). Les scripts qui commencent par `#!/usr/bin/env php`, comme `bin/console`, fonctionnent donc directement, y compris sur la stack scalingo-26, qui ne met plus `/app/bin` dans le `PATH` par défaut :
+
+```bash
+scalingo --app mon-app run bin/console about
+```
+
+
 ## Construire le runtime
 
 Prérequis : Docker avec BuildKit et un accès réseau.
