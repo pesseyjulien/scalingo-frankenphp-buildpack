@@ -16,9 +16,9 @@ Le code de l’application reste dans le répertoire de build Scalingo : il n’
 Le runtime publié est :
 
 - Linux `x86_64` / amd64 ;
-- basé sur glibc, avec l’image officielle `dunglas/frankenphp:static-builder-gnu` ;
+- basé sur glibc, avec l’image officielle `dunglas/frankenphp:static-builder-gnu-1.14.2` (version épinglée via l’argument `FRANKENPHP_BUILDER_TAG` du `Dockerfile`) ;
 - PHP 8.5 ;
-- extension `mongodb` 2.1.9 ;
+- extension `mongodb` 2.1.16 (dernière branche compatible MongoDB 4.0 : les versions 2.2+ exigent MongoDB 4.2+, et 2.6+ exige 4.4+) ;
 - support Caddy/FrankenPHP en mode classique.
 
 Extensions PHP compilées dans le binaire :
@@ -70,6 +70,8 @@ chmod +x ./frankenphp-linux-x86_64
 ./frankenphp-linux-x86_64 php-cli -r 'echo PHP_VERSION, " ", phpversion("mongodb"), PHP_EOL;'
 sha256sum ./frankenphp-linux-x86_64 > ./frankenphp-linux-x86_64.sha256
 ```
+
+Depuis FrankenPHP 1.14, `build-static.sh` lit ses options de téléchargement dans `craft.yml` (`spc craft`) et ignore `SPC_OPT_DOWNLOAD_ARGS`. Le `Dockerfile` ajoute donc la source de `ext-mongodb` (argument `MONGODB_VERSION`) dans `download-options.custom-url` de `craft.yml`, puis fait échouer le build si le binaire produit n’embarque pas PHP 8.5 et cette version de `mongodb`. Avant de monter `FRANKENPHP_BUILDER_TAG`, vérifier que ce mécanisme est toujours valable.
 
 Le workflow GitHub Actions effectue automatiquement ces étapes et publie les deux fichiers lorsqu’un tag `v*` est poussé. Il utilise le `GITHUB_TOKEN` fourni automatiquement par GitHub Actions.
 

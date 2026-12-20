@@ -96,8 +96,8 @@ if (PHP_MAJOR_VERSION !== 8 || PHP_MINOR_VERSION !== 5) {
     exit(1);
 }
 
-if (phpversion("mongodb") !== "2.1.9") {
-    fwrite(STDERR, "FrankenPHP must embed ext-mongodb 2.1.9.\n");
+if (phpversion("mongodb") !== "2.1.16") {
+    fwrite(STDERR, "FrankenPHP must embed ext-mongodb 2.1.16.\n");
     exit(1);
 }
 '
