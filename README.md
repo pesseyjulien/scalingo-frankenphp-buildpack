@@ -27,19 +27,16 @@ Ces versions sont fixées volontairement dans le `Dockerfile`. Le build échoue 
 |---|---|---|---|
 | Image builder | `dunglas/frankenphp:static-builder-gnu-1.14.2` | `ARG FRANKENPHP_BUILDER_TAG` | L’image upstream change sa chaîne de build entre versions (passage à `spc craft` en 1.14). Sans version fixée, une release peut produire un binaire différent à code identique. |
 | PHP | 8.5.14 | `ARG PHP_VERSION` | Branche exigée par les applications (`"php": "8.5.x"`). Le patch exact est fixé pour qu’une mise à jour de PHP modifie le `Dockerfile` et déclenche donc le build au tag suivant. |
-| `ext-mongodb` | 2.1.16 | `ARG MONGODB_VERSION` | Le serveur MongoDB de production est en 4.0. La branche 2.1 embarque libmongoc 1.30, qui accepte MongoDB 4.0. À partir de 2.2, libmongoc refuse la connexion aux serveurs < 4.2 ; à partir de 2.6, aux serveurs < 4.4. |
-| OpenSSL | 3.5.10 (LTS) | `ARG OPENSSL_VERSION` | static-php-cli télécharge désormais OpenSSL 4.x par défaut, que libmongoc 1.30 (`ext-mongodb` 2.1) ne prend pas en charge. La 3.5 est la branche LTS d’OpenSSL 3. |
+| OpenSSL | 3.5.10 (LTS) | `ARG OPENSSL_VERSION` | static-php-cli télécharge désormais OpenSSL 4.x par défaut. La 3.5 est la branche LTS d’OpenSSL 3, celle avec laquelle PHP 8.5 est validé. |
 
-`bin/compile` contrôle aussi au déploiement que le binaire embarque PHP 8.5 et `ext-mongodb` 2.1.16. Changer `MONGODB_VERSION` impose donc de mettre à jour ce contrôle et le `composer.json` des applications (`ext-mongodb`).
-
-Pour passer à `ext-mongodb` ≥ 2.2 et OpenSSL 4, il faut d’abord monter le serveur MongoDB de production en 4.4 ou plus.
+`bin/compile` contrôle aussi au déploiement que le binaire embarque PHP 8.5.
 
 Extensions PHP compilées dans le binaire :
 
 ```text
 ctype curl dom exif fileinfo filter gd iconv imagick intl libxml mbstring
 mysqli openssl opcache pdo_mysql pdo_pgsql phar redis session simplexml
-tokenizer xml xmlreader xmlwriter zip mongodb
+tokenizer xml xmlreader xmlwriter zip
 ```
 
 ### Build allégé
@@ -106,11 +103,11 @@ docker cp frankenphp-runtime-tmp:/frankenphp-linux-x86_64 ./frankenphp-linux-x86
 docker rm frankenphp-runtime-tmp
 
 chmod +x ./frankenphp-linux-x86_64
-./frankenphp-linux-x86_64 php-cli -r 'echo PHP_VERSION, " mongodb=", phpversion("mongodb"), " ", OPENSSL_VERSION_TEXT, PHP_EOL;'
+./frankenphp-linux-x86_64 php-cli -r 'echo PHP_VERSION, " ", OPENSSL_VERSION_TEXT, PHP_EOL;'
 sha256sum ./frankenphp-linux-x86_64 > ./frankenphp-linux-x86_64.sha256
 ```
 
-Depuis FrankenPHP 1.14, `build-static.sh` lit ses options de téléchargement dans `craft.yml` (`spc craft`) et ignore `SPC_OPT_DOWNLOAD_ARGS`. Le `Dockerfile` ajoute donc les sources de `ext-mongodb` et d’OpenSSL (arguments `MONGODB_VERSION` et `OPENSSL_VERSION`) dans `download-options.custom-url` de `craft.yml`. Il fait ensuite échouer le build si le binaire produit n’embarque pas PHP 8.5, ces versions de `mongodb` et d’OpenSSL, et `pdo_pgsql`. Avant de monter `FRANKENPHP_BUILDER_TAG`, vérifier que ce mécanisme est toujours valable.
+Depuis FrankenPHP 1.14, `build-static.sh` lit ses options de téléchargement dans `craft.yml` (`spc craft`) et ignore `SPC_OPT_DOWNLOAD_ARGS`. Le `Dockerfile` ajoute donc la source d’OpenSSL (argument `OPENSSL_VERSION`) dans `download-options.custom-url` de `craft.yml`. Il fait ensuite échouer le build si le binaire produit n’embarque pas PHP 8.5, cette version d’OpenSSL et `pdo_pgsql`. Avant de monter `FRANKENPHP_BUILDER_TAG`, vérifier que ce mécanisme est toujours valable.
 
 Le workflow GitHub Actions effectue automatiquement ces étapes et publie les deux fichiers lorsqu’un tag `v*` est poussé. Il utilise le `GITHUB_TOKEN` fourni automatiquement par GitHub Actions.
 

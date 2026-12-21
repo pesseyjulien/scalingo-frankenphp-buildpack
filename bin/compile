@@ -103,11 +103,6 @@ if (PHP_MAJOR_VERSION !== 8 || PHP_MINOR_VERSION !== 5) {
     fwrite(STDERR, "FrankenPHP must embed PHP 8.5.\n");
     exit(1);
 }
-
-if (phpversion("mongodb") !== "2.1.16") {
-    fwrite(STDERR, "FrankenPHP must embed ext-mongodb 2.1.16.\n");
-    exit(1);
-}
 '
 
 if [ -f "$build_dir/composer.json" ]; then
